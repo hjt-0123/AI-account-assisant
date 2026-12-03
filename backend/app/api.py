@@ -53,4 +53,21 @@ def set_budget(req:BudgetRequest):
     conn=db.get_conn()
     try:
         cur=conn.cursor()
-        cur.execute("insert or replace into budgets")
+        cur.execute("insert or replace into budgets(category,period,amount,threshold) values (?,?,?,0.8)",
+                    (req.category,req.period,req.amount))
+        conn.commit()
+        return {"msg":"设置预算成功"}
+    finally:
+        conn.close()
+@router.get("/stats")
+def get_stats(month:str):
+    conn=db.get_conn()
+    try:
+        cur=conn.cursor()
+        cur.execute("""
+        select category ,sum(amount) as total from transactions where occourd_at like ? and status='confirmed' group by category"""
+                    (f"{month}%",))
+        rows=cur.fetchall()
+        return{row ["category"]:row["total"] for row in rows}
+    finally:
+        conn.close()
